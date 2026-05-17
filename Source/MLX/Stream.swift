@@ -42,14 +42,14 @@ public struct StreamOrDevice: Sendable, CustomStringConvertible, Equatable {
         StreamOrDevice(Stream.defaultStream(device))
     }
 
-    /// The ``Stream/defaultStream(_:)`` on the ``Device/cpu``
-    public static let cpu = device(.cpu)
+    /// The ``Stream/defaultStream(_:)`` on the ``Device/cpu``, resolved per-thread.
+    public static var cpu: StreamOrDevice { device(.cpu) }
 
-    /// The ``Stream/defaultStream(_:)`` on the ``Device/gpu``
+    /// The ``Stream/defaultStream(_:)`` on the ``Device/gpu``, resolved per-thread.
     ///
     /// ### See Also
     /// - ``GPU``
-    public static let gpu = device(.gpu)
+    public static var gpu: StreamOrDevice { device(.gpu) }
 
     public static func stream(_ stream: Stream) -> StreamOrDevice {
         StreamOrDevice(Device.defaultStream())
@@ -83,8 +83,16 @@ public final class Stream: @unchecked Sendable, Equatable {
 
     let ctx: mlx_stream
 
-    public static let gpu = Stream(mlx_default_gpu_stream_new())
-    public static let cpu = Stream(mlx_default_cpu_stream_new())
+    /// Default GPU stream for the current thread.
+    ///
+    /// As of mlx v0.31.2 (PR #3281), each thread maintains its own default
+    /// stream lazily-initialized on first access. Resolving per-access (rather
+    /// than caching once at module-init time) ensures the returned stream is
+    /// registered with the current thread's scheduler.
+    public static var gpu: Stream { Stream(mlx_default_gpu_stream_new()) }
+
+    /// Default CPU stream for the current thread. See ``gpu``.
+    public static var cpu: Stream { Stream(mlx_default_cpu_stream_new()) }
 
     @TaskLocal static var defaultStream: Stream?
 

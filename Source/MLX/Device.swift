@@ -128,9 +128,16 @@ public final class Device: @unchecked Sendable, Equatable {
         try await $_tlDefaultDevice.withValue(device, operation: body)
     }
 
-    /// Return the current default stream.
+    /// Return the current default stream for the current task's default device.
+    ///
+    /// Resolves to ``Stream/cpu`` or ``Stream/gpu`` per-access. As of mlx
+    /// v0.31.2 those are themselves per-thread, so the returned stream is
+    /// always registered with the current thread's scheduler.
     static func defaultStream() -> Stream {
-        _tlDefaultDevice.defaultStream
+        switch _tlDefaultDevice.deviceType {
+        case .cpu: .cpu
+        default: .gpu
+        }
     }
 
     /// Set the default device globally.  Prefer the scoped version, ``withDefaultDevice(_:_:)-17vjl``.
